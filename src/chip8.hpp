@@ -22,9 +22,10 @@ public:
     return (y * kDisplayWidth) + x;
   }
 
-  [[nodiscard]] const DisplayBuffer &display();
+  [[nodiscard]] const DisplayBuffer &display() const;
 
-  bool drawFlag();
+  [[nodiscard]]
+  bool drawFlag() const;
   void clearDrawFlag();
 
 private:

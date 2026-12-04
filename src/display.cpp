@@ -8,39 +8,30 @@
 #include <stdexcept>
 
 Display::Display(int scale) {
-  if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) {
-    throw std::runtime_error(SDL_GetError());
-  }
 
-  window_ =
+  window_.reset(
       SDL_CreateWindow("CHIP-8", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                        static_cast<int>(Chip8::kDisplayWidth) * scale,
-                       static_cast<int>(Chip8::kDisplayHeight) * scale, 0);
+                       static_cast<int>(Chip8::kDisplayHeight) * scale, 0));
 
-  if (window_ == nullptr) {
+  if (!window_) {
     throw std::runtime_error(SDL_GetError());
   }
 
-  renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_ACCELERATED);
-  if (renderer_ == nullptr) {
+  renderer_.reset(
+      SDL_CreateRenderer(window_.get(), -1, SDL_RENDERER_ACCELERATED));
+  if (!renderer_) {
     throw std::runtime_error(SDL_GetError());
   }
 
-  texture_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_RGBA8888,
-                               SDL_TEXTUREACCESS_STREAMING,
-                               static_cast<int>(Chip8::kDisplayWidth),
-                               static_cast<int>(Chip8::kDisplayHeight));
+  texture_.reset(SDL_CreateTexture(renderer_.get(), SDL_PIXELFORMAT_RGBA8888,
+                                   SDL_TEXTUREACCESS_STREAMING,
+                                   static_cast<int>(Chip8::kDisplayWidth),
+                                   static_cast<int>(Chip8::kDisplayHeight)));
 
   if (texture_ == nullptr) {
     throw std::runtime_error(SDL_GetError());
   }
-}
-
-Display::~Display() {
-  SDL_DestroyTexture(texture_);
-  SDL_DestroyRenderer(renderer_);
-  SDL_DestroyWindow(window_);
-  SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
 void Display::draw(const Chip8::DisplayBuffer &pixels) {
@@ -55,10 +46,10 @@ void Display::draw(const Chip8::DisplayBuffer &pixels) {
   }
 
   SDL_UpdateTexture(
-      texture_, nullptr, frame.data(),
+      texture_.get(), nullptr, frame.data(),
       static_cast<int>(Chip8::kDisplayWidth * sizeof(std::uint32_t)));
 
-  SDL_RenderClear(renderer_);
-  SDL_RenderCopy(renderer_, texture_, nullptr, nullptr);
-  SDL_RenderPresent(renderer_);
+  SDL_RenderClear(renderer_.get());
+  SDL_RenderCopy(renderer_.get(), texture_.get(), nullptr, nullptr);
+  SDL_RenderPresent(renderer_.get());
 }

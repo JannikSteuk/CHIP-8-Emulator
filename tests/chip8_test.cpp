@@ -19,3 +19,8 @@ TEST(Chip8Test, drawFlag) {
   chip.clearDrawFlag();
   EXPECT_FALSE(chip.drawFlag());
 }
+
+TEST(Chip8Test, ProgramCounter) {
+  Chip8 chip;
+  EXPECT_EQ(chip.pc(), 0x200);
+}

@@ -1,28 +1,30 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <vector>
 
 class Chip8 {
 public:
   Chip8();
 
-  // k hier wegen konstante
+  // ============ Constants of a chip8 ================0
   static constexpr std::size_t kMemorySize = 4096;
   static constexpr std::uint16_t kProgramStart = 0x200;
   static constexpr std::uint16_t kFontStart = 0x050;
   static constexpr std::size_t kDisplayWidth = 64;
   static constexpr std::size_t kDisplayHeight = 32;
+  static constexpr std::size_t kRegisterCount = 16; // 16 registers
+  static constexpr std::size_t kKeyCount = 16; // 16 Buttons for Chip8-Input
+  static constexpr std::size_t kMaxRomSize = kMemorySize - kProgramStart;
 
-  // Alias Deklaration
+  // ================== Alias ========================
   using DisplayBuffer = std::array<bool, kDisplayWidth * kDisplayHeight>;
 
-  // Funktionen
+  // ============== Public functions ============
   [[nodiscard]] static constexpr std::size_t pixelIndex(std::size_t x,
                                                         std::size_t y) {
     return (y * kDisplayWidth) + x;
   }
-
-  [[nodiscard]] const DisplayBuffer &display() const;
 
   [[nodiscard]]
   bool drawFlag() const;
@@ -31,15 +33,24 @@ public:
   [[nodiscard]]
   const std::array<std::uint8_t, kMemorySize> &memory() const;
 
+  [[nodiscard]] const DisplayBuffer &display() const;
+
+  [[nodiscard]] const std::uint16_t &pc() const;
+
 private:
   // === FLAGS ===
   bool bDrawFlag_ = false;
-  // ohne constexpr würde hier kMemorySize nicht funktionieren
-  // memory_ zeigt, dass private member
+
+  // ========= internal variables ============
+  std::uint16_t pc_ = kProgramStart;
+  std::uint16_t i_ = 0;
+  std::array<std::uint16_t, kRegisterCount> v_;
+  std::vector<std::uint16_t> stack_;
+  std::uint8_t delayTimer_, soundTimer_ = 0;
+  std::array<bool, kKeyCount> keyPad_ = {};
+
   std::array<std::uint8_t, kMemorySize> memory_{};
 
-  // Flaches Array damit später SDL damit besser umgehen kann. Und damit OP-Code
-  // funktioniert
   std::array<bool, kDisplayHeight * kDisplayWidth> display_{};
 
   static constexpr std::array<std::uint8_t, 80> kFontSet{

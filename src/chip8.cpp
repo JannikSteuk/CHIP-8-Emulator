@@ -19,4 +19,8 @@ const Chip8::DisplayBuffer &Chip8::display() const { return display_; }
 
 void Chip8::clearDrawFlag() { bDrawFlag_ = false; }
 
+const std::array<std::uint8_t, Chip8::kMemorySize> &Chip8::memory() const {
+  return memory_;
+}
+
 bool Chip8::drawFlag() const { return bDrawFlag_; }

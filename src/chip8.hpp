@@ -28,6 +28,9 @@ public:
   bool drawFlag() const;
   void clearDrawFlag();
 
+  [[nodiscard]]
+  const std::array<std::uint8_t, kMemorySize> &memory() const;
+
 private:
   // === FLAGS ===
   bool bDrawFlag_ = false;

@@ -64,7 +64,7 @@ using UniqueTexture = std::unique_ptr<SDL_Texture, SdlTextureDeleter>;
 
 class Display {
 public:
-  explicit Display(int scalce = 10);
+  explicit Display(int scale = 10);
   ~Display() = default;
   Display(const Display &) = delete;
   Display &operator=(const Display &) = delete;

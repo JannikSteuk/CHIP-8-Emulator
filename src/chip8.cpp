@@ -15,8 +15,12 @@ Chip8::Chip8() {
   bDrawFlag_ = true;
 }
 
-const Chip8::DisplayBuffer &Chip8::display() { return display_; }
+const Chip8::DisplayBuffer &Chip8::display() const { return display_; }
 
 void Chip8::clearDrawFlag() { bDrawFlag_ = false; }
 
-bool Chip8::drawFlag() { return bDrawFlag_; }
+const std::array<std::uint8_t, Chip8::kMemorySize> &Chip8::memory() const {
+  return memory_;
+}
+
+bool Chip8::drawFlag() const { return bDrawFlag_; }

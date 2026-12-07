@@ -1,4 +1,3 @@
-#pragma once
 #include "chip8.hpp"
 #include "display.hpp"
 #include <SDL_events.h>

@@ -22,10 +22,14 @@ public:
     return (y * kDisplayWidth) + x;
   }
 
-  [[nodiscard]] const DisplayBuffer &display();
+  [[nodiscard]] const DisplayBuffer &display() const;
 
-  bool drawFlag();
+  [[nodiscard]]
+  bool drawFlag() const;
   void clearDrawFlag();
+
+  [[nodiscard]]
+  const std::array<std::uint8_t, kMemorySize> &memory() const;
 
 private:
   // === FLAGS ===

@@ -1,11 +1,17 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <expected>
+#include <filesystem>
+#include <span>
 #include <vector>
 
 class Chip8 {
 public:
   Chip8();
+
+  // ========== Enums ==========
+  enum class LoadError { FileNotFound, RomTooLarge, ReadError };
 
   // ============ Constants of a chip8 ================0
   static constexpr std::size_t kMemorySize = 4096;
@@ -26,16 +32,25 @@ public:
     return (y * kDisplayWidth) + x;
   }
 
+  void clearDrawFlag();
+
+  [[nodiscard]]
+  std::expected<void, LoadError> loadRom(std::span<const std::uint8_t> data);
+
+  [[nodiscard]]
+  std::expected<void, LoadError>
+  loadRomFromFile(const std::filesystem::path &path);
+
+  // ============= Getter ==========
   [[nodiscard]]
   bool drawFlag() const;
-  void clearDrawFlag();
 
   [[nodiscard]]
   const std::array<std::uint8_t, kMemorySize> &memory() const;
 
   [[nodiscard]] const DisplayBuffer &display() const;
 
-  [[nodiscard]] const std::uint16_t &pc() const;
+  [[nodiscard]] std::uint16_t pc() const;
 
 private:
   // === FLAGS ===
@@ -44,9 +59,10 @@ private:
   // ========= internal variables ============
   std::uint16_t pc_ = kProgramStart;
   std::uint16_t i_ = 0;
-  std::array<std::uint16_t, kRegisterCount> v_;
+  std::array<std::uint8_t, kRegisterCount> v_{};
   std::vector<std::uint16_t> stack_;
-  std::uint8_t delayTimer_, soundTimer_ = 0;
+  std::uint8_t delayTimer_ = 0;
+  std::uint8_t soundTimer_ = 0;
   std::array<bool, kKeyCount> keyPad_ = {};
 
   std::array<std::uint8_t, kMemorySize> memory_{};

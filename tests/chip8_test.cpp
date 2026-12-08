@@ -21,6 +21,6 @@ TEST(Chip8Test, drawFlag) {
 }
 
 TEST(Chip8Test, ProgramCounter) {
-  Chip8 chip;
-  EXPECT_EQ(chip.pc(), 0x200);
+  const Chip8 chip;
+  EXPECT_EQ(chip.pc(), chip.kProgramStart);
 }

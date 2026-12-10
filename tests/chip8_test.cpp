@@ -1,5 +1,9 @@
 #include "chip8.hpp"
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
+#include <vector>
 
 TEST(Chip8Test, PixelIndexCalculatesRowMajor) {
   EXPECT_EQ(Chip8::pixelIndex(0, 0), 0);
@@ -22,5 +26,71 @@ TEST(Chip8Test, drawFlag) {
 
 TEST(Chip8Test, ProgramCounter) {
   const Chip8 chip;
-  EXPECT_EQ(chip.pc(), chip.kProgramStart);
+  EXPECT_EQ(chip.pc(), Chip8::kProgramStart);
+}
+
+/// Erstellt ein test rom mit wenigen bytes, lädt es in dem rom und überprüft ob
+/// dieser korrekt ist
+TEST(Chip8Test, LoadRomCopiesBytesToProgramStart) {
+  Chip8 chip;
+  constexpr std::array<std::uint8_t, 4> test_rom{0x10, 0x20, 0xAA, 0xF0};
+
+  const std::expected<void, Chip8::LoadError> res = chip.loadRom(test_rom);
+  const std::array<uint8_t, Chip8::kMemorySize> &chip_mem = chip.memory();
+
+  // Laden in Rom
+  EXPECT_TRUE(res.has_value());
+  EXPECT_TRUE(std::ranges::equal(
+      test_rom,
+      std::span{chip_mem}.subspan<Chip8::kProgramStart, test_rom.size()>()));
+
+  // Edge-Cases
+  EXPECT_EQ(chip_mem[Chip8::kProgramStart - 1], 0);
+  EXPECT_EQ(chip_mem[Chip8::kProgramStart + test_rom.size()], 0);
+}
+
+// Erstellt einen MAX-Size-ROM lädt und checkt ihn im Memory
+TEST(Chip8Test, LoadRomAcceptsMaxSizeRom) {
+  Chip8 chip;
+  std::vector<std::uint8_t> max_size_rom(Chip8::kMaxRomSize, 0xAB);
+  const auto res = chip.loadRom(max_size_rom);
+  const std::array<std::uint8_t, Chip8::kMemorySize> &chip_mem = chip.memory();
+
+  EXPECT_TRUE(res.has_value());
+  EXPECT_TRUE(std::ranges::equal(
+      max_size_rom, std::span{chip_mem}.subspan(Chip8::kProgramStart)));
+}
+
+// Erstellt einen zu großen ROM und prüft Fehlerabfangen
+TEST(Chip8Test, LoadRomRejectsOversizedRom) {
+  Chip8 chip;
+  std::vector<std::uint8_t> oversized_rom(Chip8::kMaxRomSize + 1, 0xAB);
+  const auto res = chip.loadRom(oversized_rom);
+
+  ASSERT_FALSE(res.has_value());
+  EXPECT_EQ(res.error(), Chip8::LoadError::RomTooLarge);
+}
+
+TEST(Chip8Test, LoadRomFromFileLoadsValidFile) {
+  Chip8 chip;
+  const auto temp_path =
+      std::filesystem::temp_directory_path() / "chip8_test_rom.ch8";
+  std::ofstream file(temp_path, std::ios::binary);
+
+  constexpr std::array<std::uint8_t, 4> test_rom{0x10, 0x20, 0xAA, 0xF0};
+  ASSERT_TRUE(file.is_open());
+
+  file.write(reinterpret_cast<const char *>(test_rom.data()),
+             static_cast<std::streamsize>(test_rom.size()));
+  file.close();
+
+  const auto res = chip.loadRomFromFile(temp_path);
+
+  EXPECT_TRUE(res.has_value());
+
+  const std::array<std::uint8_t, Chip8::kMemorySize> &chip_mem = chip.memory();
+  EXPECT_TRUE(std::ranges::equal(
+      test_rom,
+      std::span{chip_mem}.subspan(Chip8::kProgramStart, test_rom.size())));
+  std::filesystem::remove(temp_path);
 }

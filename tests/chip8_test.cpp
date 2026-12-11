@@ -71,6 +71,7 @@ TEST(Chip8Test, LoadRomRejectsOversizedRom) {
   EXPECT_EQ(res.error(), Chip8::LoadError::RomTooLarge);
 }
 
+// Creates dummyFile and tests loading this file
 TEST(Chip8Test, LoadRomFromFileLoadsValidFile) {
   Chip8 chip;
   const auto temp_path =
@@ -95,6 +96,7 @@ TEST(Chip8Test, LoadRomFromFileLoadsValidFile) {
   std::filesystem::remove(temp_path);
 }
 
+// Tests if loadRomFromFile throws error when getting a non-existing path
 TEST(Chip8Test, loadRomFromFileHandelsFileNotFound) {
   Chip8 chip;
 

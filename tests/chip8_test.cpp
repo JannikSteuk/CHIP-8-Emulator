@@ -94,3 +94,11 @@ TEST(Chip8Test, LoadRomFromFileLoadsValidFile) {
       std::span{chip_mem}.subspan(Chip8::kProgramStart, test_rom.size())));
   std::filesystem::remove(temp_path);
 }
+
+TEST(Chip8Test, loadRomFromFileHandelsFileNotFound) {
+  Chip8 chip;
+
+  const auto res = chip.loadRomFromFile("invalid-Path");
+  ASSERT_FALSE(res.has_value());
+  EXPECT_EQ(res.error(), Chip8::LoadError::FileNotFound);
+}

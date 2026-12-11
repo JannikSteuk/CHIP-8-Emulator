@@ -12,6 +12,7 @@ public:
 
   // ========== Enums ==========
   enum class LoadError { FileNotFound, RomTooLarge, ReadError };
+  enum class FetchError { EndOfMemoryReached };
 
   // ============ Constants of a chip8 ================0
   static constexpr std::size_t kMemorySize = 4096;
@@ -40,6 +41,9 @@ public:
   [[nodiscard]]
   std::expected<void, LoadError>
   loadRomFromFile(const std::filesystem::path &path);
+
+  [[nodiscard]]
+  std::expected<std::uint16_t, Chip8::FetchError> fetchOpcode();
 
   // ============= Getter ==========
   [[nodiscard]]

@@ -65,6 +65,21 @@ Chip8::loadRomFromFile(const std::filesystem::path &path) {
   return loadRom(file_data);
 }
 
+std::expected<std::uint16_t, Chip8::FetchError> Chip8::fetchOpcode() {
+
+  // If fetch tries to read out of memorybounds
+  if (pc_ >= kMemorySize - 1) {
+    return std::unexpected(FetchError::EndOfMemoryReached);
+  }
+
+  const auto high_byte = static_cast<std::uint16_t>(memory_[pc_]);
+  const auto opcode =
+      static_cast<std::uint16_t>((high_byte << 8) | memory_[pc_ + 1]);
+  pc_ += 2;
+
+  return opcode;
+};
+
 // =========== Getter ===========
 const Chip8::DisplayBuffer &Chip8::display() const { return display_; }
 

@@ -78,7 +78,7 @@ std::expected<std::uint16_t, Chip8::FetchError> Chip8::fetchOpcode() {
   pc_ += 2;
 
   return opcode;
-};
+}
 
 // =========== Getter ===========
 const Chip8::DisplayBuffer &Chip8::display() const { return display_; }

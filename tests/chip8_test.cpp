@@ -1,5 +1,6 @@
 #include "chip8.hpp"
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
@@ -103,4 +104,43 @@ TEST(Chip8Test, loadRomFromFileHandelsFileNotFound) {
   const auto res = chip.loadRomFromFile("invalid-Path");
   ASSERT_FALSE(res.has_value());
   EXPECT_EQ(res.error(), Chip8::LoadError::FileNotFound);
+}
+
+// Tests if opcode is decoded correctly
+TEST(Chip8Test, DecodeInstructionExtractsAllFields) {
+  constexpr std::uint16_t opcode = 0xD125;
+  constexpr Chip8::Instruction ins = Chip8::decodeInstruction(opcode);
+
+  EXPECT_EQ(ins.raw, opcode);
+  EXPECT_EQ(ins.first, 0xD);
+  EXPECT_EQ(ins.x, 0x1);
+  EXPECT_EQ(ins.y, 0x2);
+  EXPECT_EQ(ins.n, 0x5);
+  EXPECT_EQ(ins.nn, 0x25);
+  EXPECT_EQ(ins.nnn, 0x125);
+}
+
+TEST(Chip8Test, FetchOpcodeReadBigEndianAndAdvancesPc) {
+  Chip8 chip;
+  const auto res =
+      chip.loadRom(std::array<std::uint8_t, 4>{0x89, 0xAB, 0xCD, 0xEF});
+  auto opcode = chip.fetchOpcode();
+
+  ASSERT_TRUE(opcode.has_value());
+
+  EXPECT_EQ(opcode.value(), 0x89AB);
+
+  opcode = chip.fetchOpcode();
+  EXPECT_EQ(opcode.value(), 0xCDEF);
+}
+
+TEST(Chip8Test, FetchOpcodeReturnsErrorAtEndOfMemory) {
+  Chip8 chip;
+  for (std::size_t i = 0; i < Chip8::kMaxRomSize / 2; i++) {
+    auto opcode = chip.fetchOpcode();
+  }
+
+  auto opcode = chip.fetchOpcode();
+  ASSERT_FALSE(opcode.has_value());
+  EXPECT_EQ(opcode.error(), Chip8::FetchError::EndOfMemoryReached);
 }

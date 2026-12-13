@@ -10,6 +10,17 @@ class Chip8 {
 public:
   Chip8();
 
+  // ========== Structs ============
+  struct Instruction {
+    std::uint16_t raw;
+    std::uint16_t nnn;
+    std::uint8_t first;
+    std::uint8_t x;
+    std::uint8_t y;
+    std::uint8_t n;
+    std::uint8_t nn;
+  };
+
   // ========== Enums ==========
   enum class LoadError { FileNotFound, RomTooLarge, ReadError };
   enum class FetchError { EndOfMemoryReached };
@@ -45,6 +56,19 @@ public:
   [[nodiscard]]
   std::expected<std::uint16_t, Chip8::FetchError> fetchOpcode();
 
+  [[nodiscard]]
+  static constexpr Chip8::Instruction decodeInstruction(std::uint16_t opcode) {
+    Chip8::Instruction ins;
+    ins.raw = opcode;
+    ins.first = static_cast<std::uint8_t>((opcode & 0xF000u) >> 12);
+    ins.x = static_cast<std::uint8_t>((opcode & 0x0F00u) >> 8);
+    ins.y = static_cast<std::uint8_t>((opcode & 0x00F0u) >> 4);
+    ins.n = static_cast<std::uint8_t>(opcode & 0x000Fu);
+    ins.nn = static_cast<std::uint8_t>(opcode & 0x00FFu);
+    ins.nnn = static_cast<std::uint16_t>(opcode & 0x0FFFu);
+
+    return ins;
+  }
   // ============= Getter ==========
   [[nodiscard]]
   bool drawFlag() const;

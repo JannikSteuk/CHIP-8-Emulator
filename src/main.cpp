@@ -1,9 +1,10 @@
+#include <SDL.h>
 #include "chip8.hpp"
 #include "display.hpp"
 #include <SDL_events.h>
 #include <iostream>
 
-int main() {
+int main(int argc, char* argv[]) {
   Chip8 chip8;
   Display display;
 
@@ -33,4 +34,6 @@ int main() {
 
     SDL_Delay(16);
   }
+
+  return 0;
 }

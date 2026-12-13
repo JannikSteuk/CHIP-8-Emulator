@@ -13,11 +13,15 @@ find_package(SDL2 REQUIRED)
 # Gemeinsame Compiler-Flags & Sanitizer als wiederverwendbares INTERFACE-Target
 # (gilt nur für unsere eigenen Targets, nicht für GoogleTest)
 add_library(chip8_options INTERFACE)
-target_compile_options(chip8_options INTERFACE
-    -Wall -Wextra -Wpedantic -Wshadow
-    -Wconversion -Wsign-conversion
-    -Wold-style-cast -Wnull-dereference
-)
+if(MSVC)
+    target_compile_options(chip8_options INTERFACE /W4)
+else()
+    target_compile_options(chip8_options INTERFACE
+        -Wall -Wextra -Wpedantic -Wshadow
+        -Wconversion -Wsign-conversion
+        -Wold-style-cast -Wnull-dereference
+    )
+endif()
 
 # Sanitizer fangen Speicherfehler und undefiniertes Verhalten zur Laufzeit
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -37,7 +41,11 @@ add_executable(chip8
     src/main.cpp
     src/display.cpp
 )
-target_link_libraries(chip8 PRIVATE chip8_core SDL2::SDL2 chip8_options)
+target_link_libraries(chip8 PRIVATE 
+  chip8_core 
+  SDL2::SDL2main 
+  SDL2::SDL2
+  chip8_options)
 
 # 3. GoogleTest & Unit-Tests
 FetchContent_Declare(

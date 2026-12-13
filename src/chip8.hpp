@@ -69,6 +69,9 @@ public:
 
     return ins;
   }
+
+  [[nodiscard]]
+  std::expected<void, Chip8::FetchError> cycle();
   // ============= Getter ==========
   [[nodiscard]]
   bool drawFlag() const;
@@ -79,8 +82,15 @@ public:
   [[nodiscard]] const DisplayBuffer &display() const;
 
   [[nodiscard]] std::uint16_t pc() const;
+  [[nodiscard]] std::uint16_t i() const;
+  [[nodiscard]] const std::array<std::uint8_t, kRegisterCount> &
+  registers() const;
 
 private:
+  // ============== Helpers ===============
+  void executeInstruction(const Instruction &ins);
+  void drawSprite(std::uint8_t x_reg, std::uint8_t y_reg, std::uint8_t height);
+
   // === FLAGS ===
   bool bDrawFlag_ = false;
 

@@ -12,11 +12,6 @@ Chip8::Chip8() {
       std::span{memory_}.subspan(kFontStart, kFontSet.size());
   std::ranges::copy(kFontSet, fontset_dest.begin());
 
-  for (std::size_t x = 0; x < kDisplayWidth; ++x) {
-    display_[pixelIndex(x, x % kDisplayHeight)] = true; // Diagonale
-  }
-  bDrawFlag_ = true;
-
   stack_.reserve(16);
 }
 
@@ -80,12 +75,93 @@ std::expected<std::uint16_t, Chip8::FetchError> Chip8::fetchOpcode() {
   return opcode;
 }
 
+std::expected<void, Chip8::FetchError> Chip8::cycle() {
+  const auto opcode = fetchOpcode();
+  if (!opcode.has_value()) {
+    return std::unexpected(opcode.error());
+  }
+
+  Instruction ins = decodeInstruction(opcode.value());
+  executeInstruction(ins);
+
+  return {};
+}
+
+// ============== Private Functions ===============
+void Chip8::executeInstruction(const Instruction &ins) {
+  switch (ins.first) {
+  case 0x0:
+    if (ins.raw == 0x00E0) {
+      display_.fill(false);
+      bDrawFlag_ = true;
+    }
+    break;
+  case 0x1:
+    pc_ = ins.nnn;
+    break;
+  case 0x6:
+    v_[ins.x] = ins.nn;
+    break;
+  case 0x7:
+    v_[ins.x] += ins.nn;
+    break;
+  case 0xA:
+    i_ = ins.nnn;
+    break;
+  case 0xD:
+    drawSprite(ins.x, ins.y, ins.n);
+    break;
+  default:
+    break; // Not implemented
+  }
+}
+
+void Chip8::drawSprite(std::uint8_t x_reg, std::uint8_t y_reg,
+                       std::uint8_t height) {
+  std::size_t start_x = v_[x_reg] % kDisplayWidth;
+  std::size_t start_y = v_[y_reg] % kDisplayHeight;
+
+  v_[0xF] = 0; // Collision-Flag reset
+
+  for (std::size_t row = 0; static_cast<std::uint8_t>(row) < height; ++row) {
+    const std::size_t y = start_y + row;
+    if (y >= kDisplayHeight) {
+      break;
+    }
+    if (i_ + row >= kMemorySize) {
+      break;
+    }
+    const std::uint8_t sprite_byte = memory_[i_ + row];
+    for (std::size_t col = 0; col < 8; ++col) {
+      const std::size_t x = start_x + col;
+      if (x >= kDisplayWidth) {
+        break;
+      }
+      if ((sprite_byte & (0x80u >> col)) != 0) {
+        bool &pixel = display_[pixelIndex(x, y)];
+        if (pixel) {
+          v_[0xF] = 1;
+        }
+        pixel = !pixel;
+      }
+    }
+  }
+  bDrawFlag_ = true;
+}
+
 // =========== Getter ===========
 const Chip8::DisplayBuffer &Chip8::display() const { return display_; }
 
 std::uint16_t Chip8::pc() const { return pc_; }
 
 bool Chip8::drawFlag() const { return bDrawFlag_; }
+
+std::uint16_t Chip8::i() const { return i_; }
+
+const std::array<std::uint8_t, Chip8::kRegisterCount> &
+Chip8::registers() const {
+  return v_;
+}
 
 const std::array<std::uint8_t, Chip8::kMemorySize> &Chip8::memory() const {
   return memory_;

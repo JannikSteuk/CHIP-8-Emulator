@@ -18,13 +18,6 @@ TEST(Chip8Test, FontSetInRam) {
   EXPECT_EQ(chip_memory[Chip8::kFontStart + 79], 0x80);
 }
 
-TEST(Chip8Test, drawFlag) {
-  Chip8 chip;
-  EXPECT_TRUE(chip.drawFlag());
-  chip.clearDrawFlag();
-  EXPECT_FALSE(chip.drawFlag());
-}
-
 TEST(Chip8Test, ProgramCounter) {
   const Chip8 chip;
   EXPECT_EQ(chip.pc(), Chip8::kProgramStart);
@@ -143,4 +136,131 @@ TEST(Chip8Test, FetchOpcodeReturnsErrorAtEndOfMemory) {
   auto opcode = chip.fetchOpcode();
   ASSERT_FALSE(opcode.has_value());
   EXPECT_EQ(opcode.error(), Chip8::FetchError::EndOfMemoryReached);
+}
+
+TEST(Chip8Test, InstructionClearScreen0x00E0) {
+  Chip8 chip;
+  chip.clearDrawFlag();
+
+  // Loading test instruction into memory
+  const auto res = chip.loadRom(std::array<std::uint8_t, 2>{0x00, 0xE0});
+  ASSERT_TRUE(res.has_value());
+
+  // cycling obv
+  const auto res_cycle = chip.cycle();
+  ASSERT_TRUE(res_cycle.has_value());
+
+  Chip8::DisplayBuffer display = chip.display();
+
+  // Checking if all pixels are off
+  bool all_false = true;
+  for (const auto val : display) {
+    if (val) {
+      all_false = false;
+      break;
+    }
+  }
+
+  EXPECT_TRUE(all_false);
+  EXPECT_TRUE(chip.drawFlag());
+}
+
+// Testing the instruction for moving the programCounter
+TEST(Chip8Test, InstructionMovePc0x1NNN) {
+  Chip8 chip;
+  const auto res = chip.loadRom(std::array<std::uint8_t, 2>{0x12, 0x34});
+  EXPECT_TRUE(res.has_value());
+
+  const auto res_cycle = chip.cycle();
+  EXPECT_TRUE(res_cycle.has_value());
+
+  std::uint16_t pc = chip.pc();
+  EXPECT_EQ(pc, 0x234);
+}
+
+// Test to set the register to given value
+TEST(Chip8Test, InstructionSetRegisterToValue0x6XNN) {
+  Chip8 chip;
+  const auto res = chip.loadRom(std::array<std::uint8_t, 2>{0x60, 0xAB});
+  EXPECT_TRUE(res.has_value());
+
+  const auto res_cycle = chip.cycle();
+  EXPECT_TRUE(res_cycle.has_value());
+
+  const auto registers = chip.registers();
+  EXPECT_EQ(registers[0], 0xAB);
+}
+
+// Testing addition if registervalues with overflow
+TEST(Chip8Test, InstructionAddValueToRegister0x7XNN) {
+
+  Chip8 chip;
+  const auto res =
+      chip.loadRom(std::array<std::uint8_t, 4>{0x60, 0xFF, 0x70, 0x01});
+  EXPECT_TRUE(res.has_value());
+
+  // Loading Value into Register
+  const auto res_cycle1 = chip.cycle();
+  EXPECT_TRUE(res_cycle1.has_value());
+
+  const auto &registers = chip.registers();
+  EXPECT_EQ(registers[0], 0xFF);
+
+  // Adding Value to register
+  const auto res_cycle2 = chip.cycle();
+  EXPECT_TRUE(res_cycle2.has_value());
+
+  EXPECT_EQ(registers[0], 0x00);
+}
+
+TEST(Chip8Test, InstructionSetRegisterIndexToValueANNN) {
+
+  Chip8 chip;
+  const auto res = chip.loadRom(std::array<std::uint8_t, 2>{0xA1, 0x23});
+  EXPECT_TRUE(res.has_value());
+
+  const auto res_cycle = chip.cycle();
+  EXPECT_TRUE(res_cycle.has_value());
+
+  std::uint16_t i = chip.i();
+  EXPECT_EQ(i, 0x123);
+}
+
+TEST(Chip8Test, DrawAndCollision) {
+  Chip8 chip;
+  const auto res = chip.loadRom(std::array<std::uint8_t, 8>{
+      0x00, 0xE0, 0xA0, 0x50, 0xD0, 0x15, 0xD0, 0x15});
+  EXPECT_TRUE(res.has_value());
+
+  // clear display
+  auto val = chip.cycle();
+
+  // setting register index
+  val = chip.cycle();
+
+  // drawing sprite to screen
+  val = chip.cycle();
+
+  const auto &registers = chip.registers();
+
+  // Expects no collisions, because screen is empty
+  EXPECT_EQ(registers[0xF], 0);
+
+  // Checking if screen-bits are set correclty
+  constexpr std::array<std::string_view, 5> expected = {"####", "#..#", "#..#",
+                                                        "#..#", "####"};
+  for (std::size_t row = 0; row < 5; row++) {
+    for (std::size_t col = 0; col < 4; col++) {
+      EXPECT_EQ(chip.display()[Chip8::pixelIndex(col, row)],
+                expected[row][col] == '#');
+    }
+  }
+
+  // For clearing written font
+  val = chip.cycle();
+
+  // none_of checks all display_values and tests if they are negative
+  EXPECT_TRUE(std::ranges::none_of(chip.display(), [](bool p) { return p; }));
+
+  EXPECT_EQ(registers[0xF], 1);
 }

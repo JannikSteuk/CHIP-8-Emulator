@@ -95,22 +95,58 @@ void Chip8::executeInstruction(const Instruction &ins) {
       display_.fill(false);
       bDrawFlag_ = true;
     }
+    if (ins.raw == 0x00EE) {
+      if (stack_.empty()) {
+        break;
+      }
+      const std::uint16_t adr = stack_.back();
+      stack_.pop_back();
+      pc_ = adr;
+    }
     break;
   case 0x1:
     pc_ = ins.nnn;
     break;
+  case 0x2:
+    stack_.push_back(pc_);
+    pc_ = ins.nnn;
+    break;
+  case 0x3:
+    if (v_.at(ins.x) == ins.nn) {
+      pc_ += 2;
+    }
+    break;
+  case 0x4:
+    if (v_.at(ins.x) != ins.nn) {
+      pc_ += 2;
+    }
+    break;
+  case 0x5:
+    if (ins.n == 0 && v_.at(ins.x) == v_.at(ins.y)) {
+      pc_ += 2;
+    }
+    break;
   case 0x6:
-    v_[ins.x] = ins.nn;
+    v_.at(ins.x) = ins.nn;
     break;
   case 0x7:
-    v_[ins.x] += ins.nn;
+    v_.at(ins.x) += ins.nn;
+    break;
+  case 0x9:
+    if (ins.n == 0 && v_.at(ins.x) != v_.at(ins.y)) {
+      pc_ += 2;
+    }
     break;
   case 0xA:
     i_ = ins.nnn;
     break;
+  case 0xB:
+    pc_ = ins.nnn + v_.at(0);
+    break;
   case 0xD:
     drawSprite(ins.x, ins.y, ins.n);
     break;
+
   default:
     break; // Not implemented
   }

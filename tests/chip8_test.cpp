@@ -165,7 +165,8 @@ TEST(Chip8Test, InstructionClearScreen0x00E0) {
   EXPECT_TRUE(chip.drawFlag());
 }
 
-// Testing the instruction for moving the programCounter
+// ====================== INSTRUCTIONS =========================
+
 TEST(Chip8Test, InstructionMovePc0x1NNN) {
   Chip8 chip;
   const auto res = chip.loadRom(std::array<std::uint8_t, 2>{0x12, 0x34});
@@ -262,5 +263,157 @@ TEST(Chip8Test, DrawAndCollision) {
   // none_of checks all display_values and tests if they are negative
   EXPECT_TRUE(std::ranges::none_of(chip.display(), [](bool p) { return p; }));
 
-  EXPECT_EQ(registers[0xF], 1);
+  EXPECT_EQ(registers.at(0xF), 1);
+}
+
+// SubRoutineCallAndReturn
+TEST(Chip8Test, InstructionCallSubRoutineAndReturn) {
+  Chip8 chip;
+  ASSERT_TRUE(chip.loadRom(std::array<std::uint8_t, 6>{0x22, 0x04, 0x00, 0x00,
+                                                       0x00, 0xEE})
+                  .has_value());
+  EXPECT_EQ(chip.pc(), Chip8::kProgramStart);
+  ASSERT_TRUE(chip.cycle());
+  EXPECT_EQ(chip.pc(), 0x204);
+
+  ASSERT_TRUE(chip.cycle());
+  EXPECT_EQ(chip.pc(), 0x202);
+}
+
+// Tests InstructionSkipIfEqualFunction
+TEST(Chip8Test, InstructionSkipIfEqual) {
+  Chip8 chip;
+
+  // Equal Case
+  ASSERT_TRUE(chip.loadRom(std::array<std::uint8_t, 4>{0x60, 0x10, 0x30, 0x10})
+                  .has_value());
+  ASSERT_TRUE(chip.cycle().has_value());
+  const auto &registers = chip.registers();
+  ASSERT_EQ(registers.at(0), 0x10);
+  ASSERT_TRUE(chip.cycle().has_value());
+  EXPECT_EQ(chip.pc(), Chip8::kProgramStart + 6);
+
+  // Not-Equal Case
+  Chip8 chip2;
+  ASSERT_TRUE(chip2.loadRom(std::array<std::uint8_t, 4>{0x60, 0x10, 0x30, 0x20})
+                  .has_value());
+  ASSERT_TRUE(chip2.cycle().has_value());
+  const auto &registers2 = chip2.registers();
+  ASSERT_EQ(registers2.at(0), 0x10);
+  ASSERT_TRUE(chip2.cycle().has_value());
+  EXPECT_EQ(chip2.pc(), Chip8::kProgramStart + 4);
+}
+
+TEST(Chip8Test, InstructionSkipIfNotEqual) {
+  Chip8 chip;
+
+  // Equal Case
+  ASSERT_TRUE(chip.loadRom(std::array<std::uint8_t, 4>{0x60, 0x10, 0x40, 0x10})
+                  .has_value());
+  ASSERT_TRUE(chip.cycle().has_value());
+  const auto &registers = chip.registers();
+  ASSERT_EQ(registers.at(0), 0x10);
+  ASSERT_TRUE(chip.cycle().has_value());
+  EXPECT_EQ(chip.pc(), Chip8::kProgramStart + 4);
+
+  // Not-Equal Case
+  Chip8 chip2;
+  ASSERT_TRUE(chip2.loadRom(std::array<std::uint8_t, 4>{0x60, 0x10, 0x40, 0x20})
+                  .has_value());
+  ASSERT_TRUE(chip2.cycle().has_value());
+  const auto &registers2 = chip2.registers();
+  ASSERT_EQ(registers2.at(0), 0x10);
+  ASSERT_TRUE(chip2.cycle().has_value());
+  EXPECT_EQ(chip2.pc(), Chip8::kProgramStart + 6);
+}
+
+TEST(Chip8Test, InstructionSkipIfRegisterEqual) {
+
+  // Equal Case
+
+  Chip8 chip;
+  ASSERT_TRUE(chip.loadRom(std::array<std::uint8_t, 6>{0x60, 0x10, 0x61, 0x10,
+                                                       0x50, 0x10})
+                  .has_value());
+
+  ASSERT_TRUE(chip.cycle().has_value());
+  ASSERT_TRUE(chip.cycle().has_value());
+
+  const auto &registers = chip.registers();
+
+  EXPECT_EQ(registers.at(0), 0x10);
+  EXPECT_EQ(registers.at(1), 0x10);
+
+  ASSERT_TRUE(chip.cycle().has_value());
+
+  EXPECT_EQ(chip.pc(), Chip8::kProgramStart + 8);
+
+  Chip8 chip2;
+  ASSERT_TRUE(chip2
+                  .loadRom(std::array<std::uint8_t, 6>{0x60, 0x10, 0x61, 0x20,
+                                                       0x50, 0x10})
+                  .has_value());
+
+  ASSERT_TRUE(chip2.cycle().has_value());
+  ASSERT_TRUE(chip2.cycle().has_value());
+
+  const auto &registers2 = chip2.registers();
+
+  EXPECT_EQ(registers2.at(0), 0x10);
+  EXPECT_EQ(registers2.at(1), 0x20);
+
+  ASSERT_TRUE(chip2.cycle().has_value());
+
+  EXPECT_EQ(chip2.pc(), Chip8::kProgramStart + 6);
+}
+
+TEST(Chip8Test, InstructionSkipIfRegisterNotEqual) {
+
+  // Equal Case
+
+  Chip8 chip;
+  ASSERT_TRUE(chip.loadRom(std::array<std::uint8_t, 6>{0x60, 0x10, 0x61, 0x10,
+                                                       0x90, 0x10})
+                  .has_value());
+
+  ASSERT_TRUE(chip.cycle().has_value());
+  ASSERT_TRUE(chip.cycle().has_value());
+
+  const auto &registers = chip.registers();
+
+  EXPECT_EQ(registers.at(0), 0x10);
+  EXPECT_EQ(registers.at(1), 0x10);
+
+  ASSERT_TRUE(chip.cycle().has_value());
+
+  EXPECT_EQ(chip.pc(), Chip8::kProgramStart + 6);
+
+  Chip8 chip2;
+  ASSERT_TRUE(chip2
+                  .loadRom(std::array<std::uint8_t, 6>{0x60, 0x10, 0x61, 0x20,
+                                                       0x90, 0x10})
+                  .has_value());
+
+  ASSERT_TRUE(chip2.cycle().has_value());
+  ASSERT_TRUE(chip2.cycle().has_value());
+
+  const auto &registers2 = chip2.registers();
+
+  EXPECT_EQ(registers2.at(0), 0x10);
+  EXPECT_EQ(registers2.at(1), 0x20);
+
+  ASSERT_TRUE(chip2.cycle().has_value());
+
+  EXPECT_EQ(chip2.pc(), Chip8::kProgramStart + 8);
+}
+
+// Instruction Jump with Offset
+TEST(Chip8Test, InstructionJumpWithOffset) {
+  Chip8 chip;
+  ASSERT_TRUE(chip.loadRom(std::array<std::uint8_t, 4>{0x60, 0x10, 0xB1, 0x00})
+                  .has_value());
+  ASSERT_TRUE(chip.cycle().has_value());
+  EXPECT_EQ(chip.registers().at(0), 0x10);
+  ASSERT_TRUE(chip.cycle().has_value());
+  EXPECT_EQ(chip.pc(), 0x10 + 0x100);
 }

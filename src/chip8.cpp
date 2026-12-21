@@ -88,6 +88,72 @@ std::expected<void, Chip8::FetchError> Chip8::cycle() {
 }
 
 // ============== Private Functions ===============
+
+void Chip8::executeALUInstruction(const Instruction &ins) {
+  // 8XYN
+  switch (ins.n) {
+  case 0x0: // Set
+    v_.at(ins.x) = v_.at(ins.y);
+    break;
+  case 0x1: // OR
+    v_.at(ins.x) |= v_.at(ins.y);
+    break;
+  case 0x2: // AND
+    v_.at(ins.x) &= v_.at(ins.y);
+    break;
+  case 0x3: // XOR
+    v_.at(ins.x) ^= v_.at(ins.y);
+    break;
+  // FIX: Wrong order of instructions in block
+  case 0x4: { // Addition with carry
+    const auto res = static_cast<std::uint8_t>(v_.at(ins.x) + v_.at(ins.y));
+    if (res > v_.at(ins.x)) {
+      v_.at(0xF) = 0;
+    } else {
+      v_.at(0xF) = 1;
+    }
+    v_.at(ins.x) = res;
+    break;
+  }
+  // FIX: Wrong order of instructions in block
+  case 0x5: { // Substraction VX-VY
+    if (v_.at(ins.x) >= v_.at(ins.y)) {
+      v_.at(0xF) = 1;
+    } else {
+      v_.at(0xF) = 0;
+    }
+    v_.at(ins.x) = static_cast<std::uint8_t>(v_.at(ins.x) - v_.at(ins.y));
+    break;
+  }
+  case 0x6: { // Bit-Shift-Right 1
+    const auto res = static_cast<std::uint8_t>(v_.at(ins.y) >> 1);
+    std::uint8_t shifted_val = v_.at(ins.y) & 0x01;
+    v_.at(ins.x) = res;
+    v_.at(0xF) = shifted_val;
+    break;
+  }
+  // FIX: Wrong order of instructions in block
+  case 0x7: { // Substraction VY-VX
+    if (v_.at(ins.y) >= v_.at(ins.x)) {
+      v_.at(0xF) = 1;
+    } else {
+      v_.at(0xF) = 0;
+    }
+    v_.at(ins.x) = static_cast<std::uint8_t>(v_.at(ins.y) - v_.at(ins.x));
+    break;
+  }
+
+  case 0xE: { // Bit-Shift-Left 1
+    const auto res = static_cast<std::uint8_t>(v_.at(ins.y) << 1);
+    const auto shifted_val =
+        static_cast<std::uint8_t>((v_.at(ins.y) >> 7) & 0x01);
+    v_.at(ins.x) = res;
+    v_.at(0xF) = shifted_val;
+    break;
+  }
+  }
+};
+
 void Chip8::executeInstruction(const Instruction &ins) {
   switch (ins.first) {
   case 0x0:
@@ -131,6 +197,9 @@ void Chip8::executeInstruction(const Instruction &ins) {
     break;
   case 0x7:
     v_.at(ins.x) += ins.nn;
+    break;
+  case 0x8:
+    executeALUInstruction(ins);
     break;
   case 0x9:
     if (ins.n == 0 && v_.at(ins.x) != v_.at(ins.y)) {

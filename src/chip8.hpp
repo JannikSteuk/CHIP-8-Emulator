@@ -89,6 +89,7 @@ public:
 private:
   // ============== Helpers ===============
   void executeInstruction(const Instruction &ins);
+  void executeALUInstruction(const Instruction &ins);
   void drawSprite(std::uint8_t x_reg, std::uint8_t y_reg, std::uint8_t height);
 
   // === FLAGS ===

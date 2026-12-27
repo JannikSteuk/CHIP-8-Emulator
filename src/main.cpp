@@ -9,7 +9,7 @@ int main() {
 
   bool running = true;
 
-  if (const auto res = chip8.loadRomFromFile("roms/2-ibm-logo.ch8"); !res) {
+  if (const auto res = chip8.loadRomFromFile("roms/3-corax+.ch8"); !res) {
     std::cerr << "Konnte ROM nicht laden\n";
     return 1;
   }

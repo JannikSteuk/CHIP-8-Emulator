@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <random>
 #include <span>
 #include <vector>
 
@@ -89,7 +90,13 @@ public:
 private:
   // ============== Helpers ===============
   void executeInstruction(const Instruction &ins);
+  void executeALUInstruction(const Instruction &ins);
+  void executeMiscInstruction(const Instruction &ins);
   void drawSprite(std::uint8_t x_reg, std::uint8_t y_reg, std::uint8_t height);
+
+  // ================= Memebers ===============
+  std::mt19937 rng_{std::random_device{}()};
+  std::uniform_int_distribution<uint> randByte_{0, 255};
 
   // === FLAGS ===
   bool bDrawFlag_ = false;
@@ -123,6 +130,6 @@ private:
       0xF0, 0x80, 0x80, 0x80, 0xF0, // C
       0xE0, 0x90, 0x90, 0x90, 0xE0, // D
       0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
-      0xF0, 0x80, 0xF0, 0x80, 0x80  // F
+      0xF0, 0x80, 0xF0, 0x80, 0x80, // F
   };
 };

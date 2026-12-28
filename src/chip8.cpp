@@ -88,6 +88,76 @@ std::expected<void, Chip8::FetchError> Chip8::cycle() {
 }
 
 // ============== Private Functions ===============
+
+void Chip8::executeALUInstruction(const Instruction &ins) {
+  // 8XYN
+  switch (ins.n) {
+  case 0x0: // Set 8XY0
+    v_.at(ins.x) = v_.at(ins.y);
+    break;
+  case 0x1: // OR
+    v_.at(ins.x) |= v_.at(ins.y);
+    break;
+  case 0x2: // AND
+    v_.at(ins.x) &= v_.at(ins.y);
+    break;
+  case 0x3: // XOR
+    v_.at(ins.x) ^= v_.at(ins.y);
+    break;
+
+  case 0x4: { // Addition with carry
+    const std::uint8_t vx = v_.at(ins.x);
+    const std::uint8_t vy = v_.at(ins.y);
+    v_.at(ins.x) = static_cast<std::uint8_t>(vx + vy);
+    if (static_cast<std::uint8_t>(vx + vy) >= vx) {
+      v_.at(0xF) = 0;
+    } else {
+      v_.at(0xF) = 1;
+    }
+    break;
+  }
+  case 0x5: { // Substraction VX-VY
+    const std::uint8_t vx = v_.at(ins.x);
+    const std::uint8_t vy = v_.at(ins.y);
+    v_.at(ins.x) = static_cast<std::uint8_t>(vx - vy);
+    if (vx >= vy) {
+      v_.at(0xF) = 1;
+    } else {
+      v_.at(0xF) = 0;
+    }
+    break;
+  }
+  case 0x6: { // Bit-Shift-Right 1
+    const auto res = static_cast<std::uint8_t>(v_.at(ins.y) >> 1);
+    std::uint8_t shifted_val = v_.at(ins.y) & 0x01;
+    v_.at(ins.x) = res;
+    v_.at(0xF) = shifted_val;
+    break;
+  }
+
+  case 0x7: { // Substraction VY-VX
+    const std::uint8_t vx = v_.at(ins.x);
+    const std::uint8_t vy = v_.at(ins.y);
+    v_.at(ins.x) = static_cast<std::uint8_t>(vy - vx);
+    if (vy >= vx) {
+      v_.at(0xF) = 1;
+    } else {
+      v_.at(0xF) = 0;
+    }
+    break;
+  }
+
+  case 0xE: { // Bit-Shift-Left 1
+    const auto res = static_cast<std::uint8_t>(v_.at(ins.y) << 1);
+    const auto shifted_val =
+        static_cast<std::uint8_t>((v_.at(ins.y) >> 7) & 0x01);
+    v_.at(ins.x) = res;
+    v_.at(0xF) = shifted_val;
+    break;
+  }
+  }
+};
+
 void Chip8::executeInstruction(const Instruction &ins) {
   switch (ins.first) {
   case 0x0:
@@ -95,26 +165,123 @@ void Chip8::executeInstruction(const Instruction &ins) {
       display_.fill(false);
       bDrawFlag_ = true;
     }
+    if (ins.raw == 0x00EE) {
+      if (stack_.empty()) {
+        break;
+      }
+      const std::uint16_t adr = stack_.back();
+      stack_.pop_back();
+      pc_ = adr;
+    }
     break;
   case 0x1:
     pc_ = ins.nnn;
     break;
-  case 0x6:
-    v_[ins.x] = ins.nn;
+  case 0x2:
+    stack_.push_back(pc_);
+    pc_ = ins.nnn;
+    break;
+  case 0x3:
+    if (v_.at(ins.x) == ins.nn) {
+      pc_ += 2;
+    }
+    break;
+  case 0x4:
+    if (v_.at(ins.x) != ins.nn) {
+      pc_ += 2;
+    }
+    break;
+  case 0x5:
+    if (ins.n == 0 && v_.at(ins.x) == v_.at(ins.y)) {
+      pc_ += 2;
+    }
+    break;
+  case 0x6: // set register
+    v_.at(ins.x) = ins.nn;
     break;
   case 0x7:
-    v_[ins.x] += ins.nn;
+    v_.at(ins.x) += ins.nn;
+    break;
+  case 0x8:
+    executeALUInstruction(ins);
+    break;
+  case 0x9:
+    if (ins.n == 0 && v_.at(ins.x) != v_.at(ins.y)) {
+      pc_ += 2;
+    }
     break;
   case 0xA:
     i_ = ins.nnn;
     break;
+  case 0xB:
+    pc_ = ins.nnn + v_.at(0);
+    break;
   case 0xD:
     drawSprite(ins.x, ins.y, ins.n);
+    break;
+
+  case 0xF:
+    executeMiscInstruction(ins);
+    break;
+  case 0xC:
+    v_.at(ins.x) = static_cast<std::uint8_t>(randByte_(rng_) & ins.nn);
     break;
   default:
     break; // Not implemented
   }
 }
+
+void Chip8::executeMiscInstruction(const Instruction &ins) {
+  switch (ins.nn) {
+  case 0x07: {
+    v_.at(ins.x) = delayTimer_;
+  } break;
+  case 0x15: {
+    delayTimer_ = v_.at(ins.x);
+  } break;
+  case 0x18: {
+    soundTimer_ = v_.at(ins.x);
+  } break;
+  case 0x1E: {
+    i_ += v_.at(ins.x);
+  } break;
+  case 0x29: {
+    i_ = static_cast<std::uint16_t>(kFontStart + ((v_.at(ins.x) & 0x0F) * 5));
+  } break;
+  case 0x33: {
+    const std::uint8_t value = v_.at(ins.x);
+    const std::uint8_t h = value / 100;
+    const std::uint8_t t = (value / 10) % 10;
+    const std::uint8_t o = value % 10;
+
+    if (i_ + 2uz >= kMemorySize) {
+      break;
+    }
+    memory_.at(i_) = h;
+    memory_.at(i_ + 1) = t;
+    memory_.at(i_ + 2) = o;
+
+  } break;
+  case 0x55: {
+    if (i_ + ins.x >= kMemorySize) {
+      break;
+    }
+    for (std::size_t i = 0; i <= ins.x; i++) {
+      memory_.at(i_ + i) = v_.at(i);
+    }
+    i_ += static_cast<std::uint16_t>(ins.x + 1);
+  } break;
+  case 0x65: {
+    if (i_ + ins.x >= kMemorySize) {
+      break;
+    }
+    for (std::uint8_t reg = 0; reg <= ins.x; ++reg) {
+      v_.at(reg) = memory_.at(i_ + reg);
+    }
+    i_ += static_cast<std::uint16_t>(ins.x + 1);
+  } break;
+  }
+};
 
 void Chip8::drawSprite(std::uint8_t x_reg, std::uint8_t y_reg,
                        std::uint8_t height) {

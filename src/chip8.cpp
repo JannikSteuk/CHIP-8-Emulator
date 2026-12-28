@@ -220,10 +220,68 @@ void Chip8::executeInstruction(const Instruction &ins) {
     drawSprite(ins.x, ins.y, ins.n);
     break;
 
+  case 0xF:
+    executeMiscInstruction(ins);
+    break;
+  case 0xC:
+    v_.at(ins.x) = static_cast<std::uint8_t>(randByte_(rng_) & ins.nn);
+    break;
   default:
     break; // Not implemented
   }
 }
+
+void Chip8::executeMiscInstruction(const Instruction &ins) {
+  switch (ins.nn) {
+  case 0x07: {
+    v_.at(ins.x) = delayTimer_;
+  } break;
+  case 0x15: {
+    delayTimer_ = v_.at(ins.x);
+  } break;
+  case 0x18: {
+    soundTimer_ = v_.at(ins.x);
+  } break;
+  case 0x1E: {
+    i_ += v_.at(ins.x);
+  } break;
+  case 0x29: {
+    i_ = static_cast<std::uint16_t>(kFontStart + ((v_.at(ins.x) & 0x0F) * 5));
+  } break;
+  case 0x33: {
+    const std::uint8_t value = v_.at(ins.x);
+    const std::uint8_t h = value / 100;
+    const std::uint8_t t = (value / 10) % 10;
+    const std::uint8_t o = value % 10;
+
+    if (i_ + 2uz >= kMemorySize) {
+      break;
+    }
+    memory_.at(i_) = h;
+    memory_.at(i_ + 1) = t;
+    memory_.at(i_ + 2) = o;
+
+  } break;
+  case 0x55: {
+    if (i_ + ins.x >= kMemorySize) {
+      break;
+    }
+    for (std::size_t i = 0; i <= ins.x; i++) {
+      memory_.at(i_ + i) = v_.at(i);
+    }
+    i_ += static_cast<std::uint16_t>(ins.x + 1);
+  } break;
+  case 0x65: {
+    if (i_ + ins.x >= kMemorySize) {
+      break;
+    }
+    for (std::uint8_t reg = 0; reg <= ins.x; ++reg) {
+      v_.at(reg) = memory_.at(i_ + reg);
+    }
+    i_ += static_cast<std::uint16_t>(ins.x + 1);
+  } break;
+  }
+};
 
 void Chip8::drawSprite(std::uint8_t x_reg, std::uint8_t y_reg,
                        std::uint8_t height) {

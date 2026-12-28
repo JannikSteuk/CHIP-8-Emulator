@@ -53,7 +53,9 @@ include(GoogleTest)
 add_executable(chip8_tests
   tests/chip8_test.cpp
   tests/chip8_instructions.cpp
-  tests/chip8_alu.cpp)
+  tests/chip8_alu.cpp
+  tests/chip8_misc_instructions.cpp
+)
 
 target_link_libraries(chip8_tests PRIVATE chip8_core GTest::gtest_main chip8_options)
 gtest_discover_tests(chip8_tests)
